@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen Labyrinth — Torchlight Maze Escape</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="shell">
+  <header id="topbar">
+    <div id="brand">
+      <div id="brandMark" aria-hidden="true"></div>
+      <div>
+        <h1>Lumen Labyrinth</h1>
+        <p>Torchlight maze escape</p>
+      </div>
+    </div>
+    <div id="hudStats" aria-label="Run statistics">
+      <div class="stat"><span class="statLabel">Level</span><span class="statValue" id="hudLevel">1 / 8</span></div>
+      <div class="stat"><span class="statLabel">Time</span><span class="statValue" id="hudTime">00:00</span></div>
+      <div class="stat"><span class="statLabel">Steps</span><span class="statValue" id="hudSteps">0</span></div>
+      <div class="stat"><span class="statLabel">Keys</span><span class="statValue" id="hudKeys">0</span></div>
+      <div class="stat"><span class="statLabel">Stars</span><span class="statValue" id="hudStars">0 / 24</span></div>
+    </div>
+    <nav id="topButtons">
+      <button id="btnLevels" type="button">Levels</button>
+      <button id="btnRestart" type="button">Restart</button>
+      <button id="btnPause" type="button">Pause</button>
+      <button id="btnSound" type="button">Sound on</button>
+    </nav>
+  </header>
+
+  <main id="layout">
+    <section id="stage">
+      <canvas id="gameCanvas" width="900" height="620"></canvas>
+      <div id="toast" role="status"></div>
+
+      <div id="levelPanel" class="overlay hidden">
+        <div class="panelCard wide">
+          <h2>Choose your descent</h2>
+          <p class="panelSub">Eight torch-lit labyrinths. Reach the glowing exit portal.
+            Keys open bronze doors, sentries cost you time, and every wrong turn is counted.</p>
+          <div id="levelGrid"></div>
+          <p class="panelFoot">Move with WASD or arrow keys, or click a corridor to walk there.
+            Tools on keys 1 to 4. Beat the par time for three stars.</p>
+        </div>
+      </div>
+
+      <div id="finishPanel" class="overlay hidden">
+        <div class="panelCard">
+          <h2 id="finishTitle">You found the way out</h2>
+          <div id="finishStars" aria-label="Stars earned"></div>
+          <div id="finishStats"></div>
+          <div class="panelButtons">
+            <button id="btnNext" type="button" class="primary">Next level</button>
+            <button id="btnReplay" type="button">Replay</button>
+            <button id="btnFinishLevels" type="button">Levels</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pausePanel" class="overlay hidden">
+        <div class="panelCard">
+          <h2>Paused</h2>
+          <p class="panelSub">The torch waits for you.</p>
+          <div class="panelButtons">
+            <button id="btnResume" type="button" class="primary">Resume</button>
+            <button id="btnPauseRestart" type="button">Restart level</button>
+            <button id="btnPauseLevels" type="button">Levels</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="sidebar">
+      <div class="sideCard">
+        <h3>Map <span class="sideHint">fills as you explore</span></h3>
+        <canvas id="minimapCanvas" width="272" height="204"></canvas>
+        <div id="mapLegend">
+          <span><i class="dot dotPlayer"></i>You</span>
+          <span><i class="dot dotExit"></i>Exit</span>
+          <span><i class="dot dotKey"></i>Key</span>
+          <span><i class="dot dotSentry"></i>Sentry</span>
+        </div>
+      </div>
+
+      <div class="sideCard">
+        <h3>Tools <span class="sideHint">keys 1–4</span></h3>
+        <div id="toolGrid">
+          <button class="tool" id="toolCompass" type="button">
+            <span class="toolIcon">✦</span>
+            <span class="toolName">Compass charm</span>
+            <span class="toolDesc">Pulse toward the exit</span>
+            <span class="toolCharge" id="chargeCompass">×0</span>
+            <span class="toolKey">1</span>
+          </button>
+          <button class="tool" id="toolBreaker" type="button">
+            <span class="toolIcon">⛏</span>
+            <span class="toolName">Wall-breaker</span>
+            <span class="toolDesc">Break the wall you face</span>
+            <span class="toolCharge" id="chargeBreaker">×0</span>
+            <span class="toolKey">2</span>
+          </button>
+          <button class="tool" id="toolOil" type="button">
+            <span class="toolIcon">♨</span>
+            <span class="toolName">Torch oil</span>
+            <span class="toolDesc">Wider light for 20s</span>
+            <span class="toolCharge" id="chargeOil">×0</span>
+            <span class="toolKey">3</span>
+          </button>
+          <button class="tool" id="toolHourglass" type="button">
+            <span class="toolIcon">⌛</span>
+            <span class="toolName">Hourglass</span>
+            <span class="toolDesc">Freeze sentries for 6s</span>
+            <span class="toolCharge" id="chargeHourglass">×0</span>
+            <span class="toolKey">4</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sideCard">
+        <h3>Objective</h3>
+        <p id="objectiveText">Reach the glowing exit portal.</p>
+        <p id="parText" class="sideHint"></p>
+        <ul id="controlsList">
+          <li><b>WASD / arrows</b> move &nbsp;·&nbsp; <b>Click</b> waypoint</li>
+          <li><b>1–4</b> tools &nbsp;·&nbsp; <b>R</b> restart &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="footbar">
+    <span>Bronze doors need keys. Sentries send you back and add 10 seconds. Spike floors add 3.</span>
+    <span id="runTotals"></span>
+  </footer>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/maze-generator.js"></script>
+<script src="js/audio-synth.js"></script>
+<script src="js/player-controller.js"></script>
+<script src="js/sentries.js"></script>
+<script src="js/minimap.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
