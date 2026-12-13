@@ -2,7 +2,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  background: radial-gradient(1200px 700px at 50% -10%, #17333d 0%, #0b1418 55%, #070d10 100%);
+  background: radial-gradient(1200px 700px at 50% -10%, #24505e 0%, #14303c 55%, #0d222c 100%);
   color: #e8f0ec;
   font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
   min-height: 100vh;
@@ -17,8 +17,8 @@ body {
 #topbar {
   display: flex; align-items: center; gap: 22px;
   padding: 8px 14px; margin-bottom: 12px;
-  background: linear-gradient(180deg, #16303a, #10242d);
-  border: 1px solid #24505e; border-radius: 14px;
+  background: linear-gradient(180deg, #1f4756, #173845);
+  border: 1px solid #35808f; border-radius: 14px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 #brand { display: flex; align-items: center; gap: 12px; min-width: 230px; }
@@ -35,12 +35,14 @@ body {
 
 #hudStats { display: flex; gap: 10px; flex: 1; justify-content: center; }
 .stat {
-  background: #0c1d24; border: 1px solid #1f4552; border-radius: 10px;
-  padding: 5px 14px 6px; text-align: center; min-width: 86px;
+  background: #12303c; border: 1px solid #2e6373; border-radius: 10px;
+  padding: 5px 10px 6px; text-align: center; min-width: 82px;
 }
-.statLabel { display: block; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: #8fb8ae; }
-.statValue { display: block; font-size: 21px; font-weight: 700; color: #fff3d6; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.stat.gold { border-color: #c98a3d; background: #2c2410; }
+.statLabel { display: block; font-size: 10.5px; letter-spacing: 1.8px; text-transform: uppercase; color: #a9d6cc; }
+.statValue { display: block; font-size: 23px; font-weight: 800; color: #fff3d6; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 #hudTime { color: #ffd98a; }
+#hudGold { color: #ffd94d; }
 
 #topButtons { display: flex; gap: 8px; }
 button {
@@ -81,12 +83,12 @@ button.primary {
 .overlay {
   position: absolute; inset: 0; z-index: 6;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(5, 13, 17, 0.66); backdrop-filter: blur(2px);
+  background: rgba(8, 26, 34, 0.42); backdrop-filter: blur(1.5px);
 }
 .overlay.hidden { display: none; }
 .panelCard {
-  background: linear-gradient(180deg, #17333d, #0f242d);
-  border: 1px solid #2e6373; border-radius: 16px;
+  background: linear-gradient(180deg, #214b59, #173845);
+  border: 1px solid #ffb347; border-radius: 16px;
   padding: 26px 32px; text-align: center; max-width: 520px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
 }
@@ -126,8 +128,8 @@ button.primary {
 /* ---------- sidebar ---------- */
 #sidebar { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 296px; }
 .sideCard {
-  background: linear-gradient(180deg, #14303a, #0f242d);
-  border: 1px solid #24505e; border-radius: 14px; padding: 10px 13px;
+  background: linear-gradient(180deg, #1d4450, #16333f);
+  border: 1px solid #35808f; border-radius: 14px; padding: 10px 13px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
 }
 .sideCard h3 {
@@ -136,14 +138,15 @@ button.primary {
 }
 .sideHint { font-size: 11px; letter-spacing: 0.4px; text-transform: none; color: #8fb8ae; }
 #minimapCanvas {
-  display: block; width: 248px; height: 186px; margin: 0 auto;
-  background: #08151b; border: 1px solid #1f4552; border-radius: 10px;
+  display: block; width: 272px; height: 204px; margin: 0 auto;
+  background: #0d2733; border: 1px solid #35808f; border-radius: 10px;
 }
 #mapLegend { display: flex; gap: 14px; justify-content: center; margin-top: 8px; font-size: 12px; color: #a9cbc2; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .dotPlayer { background: #ffb347; box-shadow: 0 0 6px #ffb347; }
 .dotExit { background: #5ff2c8; box-shadow: 0 0 6px #5ff2c8; }
 .dotKey { background: #ffd94d; }
+.dotChest { background: #ffb347; box-shadow: 0 0 6px #ffb347; }
 .dotSentry { background: #ff6b5e; }
 
 #toolGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -164,7 +167,7 @@ button.primary {
 .tool.empty { opacity: 0.45; }
 .tool.active { outline: 2px solid #5ff2c8; }
 
-#objectiveText { font-size: 15px; line-height: 1.45; color: #e8f0ec; }
+#objectiveText { font-size: 16.5px; font-weight: 600; line-height: 1.45; color: #f4fbf7; }
 #parText { margin-top: 5px; display: block; }
 #controlsList {
   list-style: none; font-size: 13px; color: #b9d6cf; line-height: 1.65;

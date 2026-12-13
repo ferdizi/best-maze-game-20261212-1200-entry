@@ -10,7 +10,7 @@
     var maze = game.maze;
     var W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#08151b';
+    ctx.fillStyle = '#0d2733';
     ctx.fillRect(0, 0, W, H);
 
     var pad = 8;
@@ -24,11 +24,11 @@
       for (x = 0; x < maze.cols; x++) {
         if (!game.explored[y * maze.cols + x]) continue;
         var seen = game.visible[y * maze.cols + x];
-        ctx.fillStyle = seen ? '#2b5a63' : '#1b3d46';
+        ctx.fillStyle = seen ? '#3d8494' : '#2a5a68';
         ctx.fillRect(ox + x * cell, oy + y * cell, cell + 0.5, cell + 0.5);
       }
     }
-    ctx.strokeStyle = 'rgba(159, 196, 189, 0.85)';
+    ctx.strokeStyle = 'rgba(196, 242, 232, 0.95)';
     ctx.lineWidth = Math.max(1, cell * 0.16);
     ctx.beginPath();
     for (y = 0; y < maze.rows; y++) {
@@ -73,6 +73,10 @@
       ctx.restore();
     }
 
+    (maze.chests || []).forEach(function (chest) {
+      if (chest.opened || !game.explored[chest.y * maze.cols + chest.x]) return;
+      dot(chest.x + 0.5, chest.y + 0.5, Math.max(2.6, cell * 0.3), '#ffb347', true);
+    });
     maze.keys.forEach(function (key) {
       if (key.taken || !game.explored[key.y * maze.cols + key.x]) return;
       dot(key.x + 0.5, key.y + 0.5, Math.max(2.4, cell * 0.26), '#ffd94d', true);

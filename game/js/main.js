@@ -7,8 +7,8 @@
 
   var canvas = document.getElementById('gameCanvas');
   var minimap = document.getElementById('minimapCanvas');
-  var BASE_TORCH = 3.4;
-  var OIL_TORCH = 4.9;
+  var BASE_TORCH = 4.3;
+  var OIL_TORCH = 5.9;
 
   var progress = loadProgress();
   var game = null;
@@ -59,6 +59,9 @@
       penaltySeconds: 0,
       keysHeld: 0,
       keysUsed: 0,
+      gold: 0,
+      chestsOpened: 0,
+      trail: [],
       tools: {
         compass: level.tools.compass,
         breaker: level.tools.breaker,
@@ -243,6 +246,19 @@
       }
     });
 
+    /* Treasure chests: walk up and the lid springs, gold counted at once. */
+    (game.maze.chests || []).forEach(function (chest) {
+      if (chest.opened) return;
+      if (Math.hypot(player.x - (chest.x + 0.5), player.y - (chest.y + 0.5)) > 0.72) return;
+      chest.opened = true;
+      game.gold += chest.gold;
+      game.chestsOpened++;
+      LL.audio.pickup();
+      spawnParticles(chest.x + 0.5, chest.y + 0.5, 30, '#ffd94d', 2.2, 3, 0.9);
+      spawnParticles(chest.x + 0.5, chest.y + 0.5, 14, '#ffe9b0', 1.4, 2.4, 0.7);
+      LL.hud.showToast('Treasure chest! +' + chest.gold + ' gold.');
+    });
+
     game.maze.doors.forEach(function (door) {
       if (door.open) return;
       var midX = (door.ax + door.bx) / 2 + 0.5;
@@ -349,6 +365,13 @@
     game.elapsed += dt;
 
     var events = LL.updatePlayer(game.maze, game.player, readInput(), dt, now);
+    /* Ghost trail: remember the last stretch of corridor walked. */
+    var lastTrail = game.trail[game.trail.length - 1];
+    if (!lastTrail ||
+        Math.hypot(game.player.x - lastTrail.x, game.player.y - lastTrail.y) > 0.42) {
+      game.trail.push({ x: game.player.x, y: game.player.y });
+      if (game.trail.length > 26) game.trail.shift();
+    }
     if (events.stepped) {
       LL.audio.step();
       spawnParticles(game.player.x, game.player.y + 0.32, 2, 'rgba(200,180,140,0.8)', 0.5, 2, 0.45);
@@ -408,17 +431,40 @@
     return cell;
   }
 
+  /* Pose the ghost trail along the walked solution and loot a chest or two,
+     so screenshots show a run already rich with history. */
+  function seedTrailAndLoot(uptoIndex, gold, openedCount) {
+    game.trail = [];
+    var from = Math.max(0, uptoIndex - 18);
+    for (var i = from; i <= uptoIndex && i < game.maze.solution.length; i++) {
+      var c = game.maze.solution[i];
+      game.trail.push({ x: c.x + 0.5, y: c.y + 0.5 });
+    }
+    game.gold = gold;
+    game.chestsOpened = openedCount;
+    (game.maze.chests || []).forEach(function (chest, i) {
+      if (i < openedCount) chest.opened = true;
+    });
+  }
+
   function setupShot() {
     var now = shotNow;
     LL.hud.hideOverlays();
     if (shotMode === 'cover') {
       game = newGame(3, now);
       mode = 'playing';
-      var nearExit = Math.floor(game.maze.solution.length * 0.62);
-      exploreAlongSolution(nearExit + 3, 3);
+      /* Pose a few steps from the portal so the EXIT, its beacon, the
+         warden behind and the bronze door all share one bright frame. */
+      var nearExit = Math.max(6, game.maze.solution.length - 9);
+      exploreAlongSolution(nearExit + 3, 4);
       game.oilUntil = now + 14;
       game.torchRadius = OIL_TORCH;
       var cell = posePlayerAtSolution(nearExit, -0.5);
+      /* Frame runner and portal together, neither hugging the edge. */
+      game.camera.x = (game.player.x + game.maze.exit.x + 0.5) / 2;
+      game.camera.y = (game.player.y + game.maze.exit.y + 0.5) / 2;
+      clampCamera();
+      seedTrailAndLoot(nearExit, 260, 2);
       game.elapsed = 74;
       game.player.distance = 148.4;
       game.player.steps = 148;
@@ -426,8 +472,8 @@
       progress.stars = [3, 3, 2];
       progress.totalTime = 244;
       progress.totalSteps = 471;
-      game.bannerAlpha = 0;
-      game.bannerUntil = 0;
+      game.bannerAlpha = 1;
+      game.bannerUntil = now + 3;
       game.compassUntil = now + 3;
       LL.setWaypoint(game.maze, game.player, game.maze.exit.x, game.maze.exit.y);
       if (game.sentries.length > 0) {
@@ -446,10 +492,11 @@
         return c.x === door.ax && c.y === door.ay;
       });
       var at = Math.max(2, doorIndex - 2);
-      exploreAlongSolution(at + 4, 3);
+      exploreAlongSolution(at + 4, 4);
       game.oilUntil = now + 11;
       game.torchRadius = OIL_TORCH;
       posePlayerAtSolution(at, 0.2);
+      seedTrailAndLoot(at, 180, 1);
       progress.stars = [3, 3, 2, 2, 1];
       progress.totalTime = 438;
       progress.totalSteps = 812;
@@ -474,6 +521,7 @@
       mode = 'finished';
       exploreAlongSolution(game.maze.solution.length - 1, 2);
       posePlayerAtSolution(game.maze.solution.length - 1, -Math.PI / 2);
+      seedTrailAndLoot(game.maze.solution.length - 1, 340, 3);
       game.elapsed = 58;
       game.penaltySeconds = 10;
       game.player.distance = 171.2;

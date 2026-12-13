@@ -259,8 +259,50 @@
     }
   }
 
+  /* Treasure chests reward the detour: dead ends and far off-path corners
+     hide gold, so a wrong turn can still pay. */
+  function placeTreasureChests(maze, level, rand, solution) {
+    maze.chests = [];
+    var taken = {};
+    taken[maze.start.x + ',' + maze.start.y] = true;
+    taken[maze.exit.x + ',' + maze.exit.y] = true;
+    maze.keys.forEach(function (k) { taken[k.x + ',' + k.y] = true; });
+    maze.traps.forEach(function (t) { taken[t.x + ',' + t.y] = true; });
+    maze.pickups.forEach(function (p) { taken[p.x + ',' + p.y] = true; });
+    var onSolution = {};
+    solution.forEach(function (c) { onSolution[c.x + ',' + c.y] = true; });
+    var field = bfsField(maze, maze.start.x, maze.start.y, true);
+    var candidates = maze.cells.filter(function (cell) {
+      if (taken[cell.x + ',' + cell.y]) return false;
+      var walls = (cell.walls.n ? 1 : 0) + (cell.walls.e ? 1 : 0) +
+        (cell.walls.s ? 1 : 0) + (cell.walls.w ? 1 : 0);
+      return walls === 3 || !onSolution[cell.x + ',' + cell.y];
+    }).map(function (cell) {
+      var walls = (cell.walls.n ? 1 : 0) + (cell.walls.e ? 1 : 0) +
+        (cell.walls.s ? 1 : 0) + (cell.walls.w ? 1 : 0);
+      return {
+        cell: cell,
+        score: field.dist[cell.y * maze.cols + cell.x] +
+          (walls === 3 ? 16 : 0) + rand() * 10
+      };
+    }).sort(function (a, b) { return b.score - a.score; });
+    var want = 3 + level.doors + level.sentries;
+    for (var i = 0; i < candidates.length && maze.chests.length < want; i++) {
+      var cell = candidates[i].cell;
+      var tooClose = maze.chests.some(function (c) {
+        return Math.abs(c.x - cell.x) + Math.abs(c.y - cell.y) < 5;
+      });
+      if (tooClose) continue;
+      maze.chests.push({
+        x: cell.x, y: cell.y, opened: false,
+        gold: 40 + Math.floor(rand() * 5) * 20,
+        phase: rand() * Math.PI * 2
+      });
+    }
+  }
+
   /* Build one complete level: maze, exit at the far end of the longest walk,
-     doors, keys, patrols, traps, pickups, and the solution path. */
+     doors, keys, patrols, traps, pickups, chests, and the solution path. */
   LL.generateMaze = function (level) {
     var rand = mulberry32(level.seed);
     var maze = carveMaze(level, rand);
@@ -275,6 +317,7 @@
     placeDoorsAndKeys(maze, level, rand, maze.solution);
     placeSentries(maze, level, rand);
     placeTrapsAndPickups(maze, level, rand, maze.solution);
+    placeTreasureChests(maze, level, rand, maze.solution);
     return maze;
   };
 })();

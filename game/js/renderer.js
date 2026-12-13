@@ -6,7 +6,7 @@
   'use strict';
   window.LL = window.LL || {};
 
-  var CELL = 46; /* pixels per maze cell */
+  var CELL = 58; /* pixels per maze cell: big, bold, readable when shrunk */
   LL.CELL_PX = CELL;
 
   function hash2(x, y) {
@@ -35,16 +35,29 @@
       for (var x = x0; x <= x1; x++) {
         if (!LL.cellAt(game.maze, x, y)) continue;
         var px = t.ox + x * CELL, py = t.oy + y * CELL;
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#22434e' : '#1d3a44';
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#35707f' : '#2e6271';
         ctx.fillRect(px, py, CELL, CELL);
+        /* Jewel inlay: some tiles carry a glowing diamond or violet rune,
+           so every corridor has colour even far from the torch. */
+        var inlay = hash2(x * 7 + 1, y * 5 + 2);
+        if (inlay < 0.16) {
+          ctx.save();
+          ctx.translate(px + CELL / 2, py + CELL / 2);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = inlay < 0.08
+            ? 'rgba(255, 190, 92, 0.5)' : 'rgba(176, 132, 255, 0.45)';
+          var d = CELL * 0.16;
+          ctx.fillRect(-d / 2, -d / 2, d, d);
+          ctx.restore();
+        }
         /* Deterministic stone speckle so corridors feel worn, not flat. */
-        ctx.fillStyle = 'rgba(255, 226, 174, 0.05)';
+        ctx.fillStyle = 'rgba(255, 226, 174, 0.1)';
         for (var s = 0; s < 3; s++) {
           var sx = px + hash2(x * 3 + s, y) * (CELL - 6) + 3;
           var sy = py + hash2(x, y * 3 + s) * (CELL - 6) + 3;
-          ctx.fillRect(sx, sy, 3, 2);
+          ctx.fillRect(sx, sy, 4, 3);
         }
-        ctx.strokeStyle = 'rgba(6, 16, 20, 0.35)';
+        ctx.strokeStyle = 'rgba(10, 30, 38, 0.4)';
         ctx.lineWidth = 1;
         ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
       }
@@ -97,11 +110,11 @@
       ctx.strokeStyle = '#5ff2c8';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 17, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#b8ffe9';
-      ctx.font = '15px "Segoe UI", sans-serif';
+      ctx.font = '19px "Segoe UI", sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(PICKUP_GLYPHS[pickup.kind] || '?', cx, cy + 1);
       ctx.restore();
@@ -117,14 +130,14 @@
       ctx.shadowColor = '#ffd94d';
       ctx.shadowBlur = 14;
       ctx.strokeStyle = '#ffd94d';
-      ctx.lineWidth = 3.4;
+      ctx.lineWidth = 4.4;
       ctx.beginPath();
-      ctx.arc(-7, 0, 6, 0, Math.PI * 2);
+      ctx.arc(-9, 0, 8, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(-1, 0); ctx.lineTo(13, 0);
-      ctx.moveTo(9, 0); ctx.lineTo(9, 6);
-      ctx.moveTo(13, 0); ctx.lineTo(13, 7);
+      ctx.moveTo(-1, 0); ctx.lineTo(17, 0);
+      ctx.moveTo(12, 0); ctx.lineTo(12, 8);
+      ctx.moveTo(17, 0); ctx.lineTo(17, 9);
       ctx.stroke();
       ctx.restore();
     });
@@ -136,59 +149,157 @@
     var cy = t.oy + (exit.y + 0.5) * CELL;
     var pulse = 0.85 + 0.15 * Math.sin(now * 3.4);
     ctx.save();
-    if (throughFog) ctx.globalAlpha = 0.85;
-    var glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, CELL * 1.5 * pulse);
-    glow.addColorStop(0, 'rgba(140, 255, 220, 0.75)');
-    glow.addColorStop(0.45, 'rgba(95, 242, 200, 0.32)');
+    if (throughFog) ctx.globalAlpha = 0.95;
+    /* Beacon beam: a column of light so the way out reads across the maze. */
+    var beam = ctx.createLinearGradient(cx, cy - CELL * 2.6, cx, cy);
+    beam.addColorStop(0, 'rgba(95, 242, 200, 0)');
+    beam.addColorStop(1, 'rgba(95, 242, 200, 0.4)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(cx - CELL * 0.34, cy);
+    ctx.lineTo(cx - CELL * 0.1, cy - CELL * 2.6);
+    ctx.lineTo(cx + CELL * 0.1, cy - CELL * 2.6);
+    ctx.lineTo(cx + CELL * 0.34, cy);
+    ctx.closePath();
+    ctx.fill();
+    var glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, CELL * 2.1 * pulse);
+    glow.addColorStop(0, 'rgba(160, 255, 228, 0.9)');
+    glow.addColorStop(0.45, 'rgba(95, 242, 200, 0.42)');
     glow.addColorStop(1, 'rgba(95, 242, 200, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, CELL * 1.5 * pulse, 0, Math.PI * 2);
+    ctx.arc(cx, cy, CELL * 2.1 * pulse, 0, Math.PI * 2);
     ctx.fill();
-    /* Swirling portal rings. */
+    /* Swirling portal rings, big enough to spot at a glance. */
     for (var ring = 0; ring < 3; ring++) {
-      ctx.strokeStyle = ring === 0 ? '#d8fff1' : 'rgba(95, 242, 200, ' + (0.85 - ring * 0.25) + ')';
-      ctx.lineWidth = 3.2 - ring * 0.7;
+      ctx.strokeStyle = ring === 0 ? '#eafff7' : 'rgba(95, 242, 200, ' + (0.9 - ring * 0.22) + ')';
+      ctx.lineWidth = 5 - ring * 1.1;
       ctx.beginPath();
-      var r = (7 + ring * 6) * pulse;
+      var r = (11 + ring * 9) * pulse;
       var start = now * (1.6 - ring * 0.4) + ring * 2.1;
       ctx.arc(cx, cy, r, start, start + Math.PI * 1.45);
       ctx.stroke();
     }
-    ctx.fillStyle = '#eafff7';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, 4.2 * pulse, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 6.5 * pulse, 0, Math.PI * 2);
     ctx.fill();
     {
-      ctx.font = '700 12px "Segoe UI", sans-serif';
+      var labelY = exit.y === 0 ? cy + CELL * 0.82 : cy - CELL * 0.72;
+      ctx.font = '800 17px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(4, 40, 34, 0.88)';
+      ctx.strokeStyle = '#5ff2c8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 34, labelY - 14, 68, 28, 14);
+      ctx.fill(); ctx.stroke();
       ctx.shadowColor = '#5ff2c8';
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = '#c9ffee';
-      ctx.fillText('EXIT', cx, exit.y === 0 ? cy + CELL * 0.78 : cy - CELL * 0.62);
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#d8fff1';
+      ctx.fillText('EXIT', cx, labelY + 1);
     }
     ctx.restore();
+  }
+
+  /* Treasure chests: banded oak, gold trim, lid sprung open once looted,
+     coins spilling light so a dead end looks worth the detour. */
+  function drawTreasureChests(ctx, game, t, now) {
+    (game.maze.chests || []).forEach(function (chest) {
+      var cx = t.ox + (chest.x + 0.5) * CELL;
+      var cy = t.oy + (chest.y + 0.5) * CELL + Math.sin(now * 2.2 + chest.phase) * 1.5;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 20, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!chest.opened) {
+        ctx.shadowColor = '#ffd94d';
+        ctx.shadowBlur = 16 + Math.sin(now * 3 + chest.phase) * 6;
+      }
+      var body = ctx.createLinearGradient(0, -12, 0, 16);
+      body.addColorStop(0, chest.opened ? '#7a5226' : '#a06a2c');
+      body.addColorStop(1, '#5e3c14');
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.roundRect(-19, -4, 38, 20, 4);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      /* Lid: closed dome, or flipped back with coins glowing inside. */
+      if (chest.opened) {
+        ctx.fillStyle = '#8a5a22';
+        ctx.beginPath();
+        ctx.roundRect(-19, -22, 38, 12, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffe9b0';
+        ctx.shadowColor = '#ffd94d';
+        ctx.shadowBlur = 12;
+        for (var i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(-12 + i * 6, -6 + (i % 2) * 3, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+      } else {
+        var lid = ctx.createLinearGradient(0, -18, 0, -2);
+        lid.addColorStop(0, '#c98a3d');
+        lid.addColorStop(1, '#8a5a22');
+        ctx.fillStyle = lid;
+        ctx.beginPath();
+        ctx.roundRect(-19, -18, 38, 15, 7);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffd94d';
+      ctx.fillRect(-19, -5, 38, 3);
+      ctx.fillRect(-3, -18, 6, 34);
+      ctx.fillStyle = '#241503';
+      ctx.beginPath();
+      ctx.arc(0, 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  /* Ghost trail: fading amber footprints where the runner has just been,
+     so backtracking and wrong turns read at a glance. */
+  function drawGhostTrail(ctx, game, t) {
+    var trail = game.trail || [];
+    for (var i = 0; i < trail.length; i++) {
+      var age = i / Math.max(1, trail.length);
+      ctx.save();
+      ctx.globalAlpha = 0.08 + age * 0.4;
+      ctx.fillStyle = '#ffb347';
+      ctx.shadowColor = '#ffb347';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(t.ox + trail[i].x * CELL, t.oy + trail[i].y * CELL,
+        3 + age * 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function wallSlab(ctx, px, py, w, h, vertical) {
     var grad = vertical
       ? ctx.createLinearGradient(px, py, px + w, py)
       : ctx.createLinearGradient(px, py, px, py + h);
-    grad.addColorStop(0, '#3d8894');
-    grad.addColorStop(0.35, '#26606b');
-    grad.addColorStop(1, '#173f49');
+    grad.addColorStop(0, '#63c3d2');
+    grad.addColorStop(0.35, '#35808f');
+    grad.addColorStop(1, '#1f5766');
     ctx.fillStyle = grad;
     ctx.fillRect(px, py, w, h);
-    ctx.fillStyle = 'rgba(190, 240, 225, 0.35)';
-    if (vertical) ctx.fillRect(px, py, 2, h);
-    else ctx.fillRect(px, py, w, 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    if (vertical) ctx.fillRect(px + w - 2, py, 2, h);
-    else ctx.fillRect(px, py + h - 2, w, 2);
+    ctx.fillStyle = 'rgba(215, 255, 244, 0.65)';
+    if (vertical) ctx.fillRect(px, py, 3, h);
+    else ctx.fillRect(px, py, w, 3);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    if (vertical) ctx.fillRect(px + w - 3, py, 3, h);
+    else ctx.fillRect(px, py + h - 3, w, 3);
   }
 
   function drawWallsAndDoors(ctx, game, t, x0, y0, x1, y1) {
-    var thick = 13;
+    var thick = 16;
     var x, y;
     for (y = y0; y <= y1; y++) {
       for (x = x0; x <= x1; x++) {
@@ -266,7 +377,7 @@
     grad.addColorStop(1, sentry.frozen ? '#3d5a66' : '#5c1712');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.45)';
     ctx.lineWidth = 1.6;
@@ -283,7 +394,7 @@
     /* Face shadow and burning eyes toward the patrol direction. */
     ctx.fillStyle = '#180b09';
     ctx.beginPath();
-    ctx.arc(0, -1, 8.5, 0, Math.PI * 2);
+    ctx.arc(0, -1, 10.5, 0, Math.PI * 2);
     ctx.fill();
     var ex = Math.cos(sentry.facing) * 3, ey = Math.sin(sentry.facing) * 3;
     ctx.fillStyle = sentry.frozen ? '#bfe9ff' : '#ffb347';
@@ -304,7 +415,7 @@
     ctx.stroke();
     if (sentry.alert && !sentry.frozen) {
       ctx.fillStyle = '#ff6b5e';
-      ctx.font = '800 19px "Segoe UI", sans-serif';
+      ctx.font = '800 24px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.shadowColor = '#ff6b5e';
       ctx.shadowBlur = 9;
@@ -339,7 +450,7 @@
     grad.addColorStop(1, '#8a4a12');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 1, 14, 0, Math.PI * 2);
+    ctx.arc(0, 1, 17.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(43, 21, 3, 0.55)';
     ctx.lineWidth = 1.6;
@@ -347,11 +458,11 @@
     /* Hood and face. */
     ctx.fillStyle = '#6e3a0e';
     ctx.beginPath();
-    ctx.arc(0, -3, 9.5, 0, Math.PI * 2);
+    ctx.arc(0, -3, 12, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#f2c894';
     ctx.beginPath();
-    ctx.arc(Math.cos(player.facing) * 2.4, -3 + Math.sin(player.facing) * 2.4, 6.4, 0, Math.PI * 2);
+    ctx.arc(Math.cos(player.facing) * 2.4, -3 + Math.sin(player.facing) * 2.4, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#2a1503';
     var ex = Math.cos(player.facing) * 3.4, ey = Math.sin(player.facing) * 3.4;
@@ -414,8 +525,8 @@
         var idx = y * maze.cols + x;
         if (game.visible[idx]) continue;
         ctx.fillStyle = game.explored[idx]
-          ? 'rgba(4, 12, 17, 0.25)'
-          : 'rgba(3, 8, 12, 0.82)';
+          ? 'rgba(6, 20, 28, 0.07)'
+          : 'rgba(6, 22, 32, 0.3)';
         ctx.fillRect(t.ox + x * CELL - 1, t.oy + y * CELL - 1, CELL + 2, CELL + 2);
       }
     }
@@ -425,10 +536,10 @@
     var flicker = 1 + Math.sin(now * 11) * 0.016 + Math.sin(now * 23 + 1.3) * 0.012;
     var radius = game.torchRadius * CELL * flicker;
     var grad = ctx.createRadialGradient(px, py, radius * 0.1, px, py, radius);
-    grad.addColorStop(0, 'rgba(255, 186, 92, 0.20)');
-    grad.addColorStop(0.45, 'rgba(255, 170, 80, 0.05)');
-    grad.addColorStop(0.78, 'rgba(4, 12, 17, 0.16)');
-    grad.addColorStop(1, 'rgba(4, 12, 17, 0.42)');
+    grad.addColorStop(0, 'rgba(255, 196, 100, 0.34)');
+    grad.addColorStop(0.45, 'rgba(255, 176, 84, 0.14)');
+    grad.addColorStop(0.78, 'rgba(6, 20, 28, 0.05)');
+    grad.addColorStop(1, 'rgba(6, 20, 28, 0.16)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -484,7 +595,7 @@
   LL.renderGame = function (canvas, game, now) {
     var ctx = canvas.getContext('2d');
     var t = viewTransform(canvas, game);
-    ctx.fillStyle = '#060f13';
+    ctx.fillStyle = '#0c2531';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     var x0 = Math.max(0, Math.floor((0 - t.ox) / CELL) - 1);
@@ -493,7 +604,9 @@
     var y1 = Math.min(game.maze.rows - 1, Math.ceil((canvas.height - t.oy) / CELL) + 1);
 
     drawFloor(ctx, game, t, x0, y0, x1, y1);
+    drawGhostTrail(ctx, game, t);
     drawTraps(ctx, game, t, now);
+    drawTreasureChests(ctx, game, t, now);
     drawPickupsAndKeys(ctx, game, t, now);
     drawExitPortal(ctx, game, t, now, false);
     drawWaypoint(ctx, game, t, now);
@@ -518,7 +631,7 @@
       canvas.width / 2, canvas.height / 2, canvas.height * 0.42,
       canvas.width / 2, canvas.height / 2, canvas.height * 0.95);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
-    vignette.addColorStop(1, 'rgba(0,0,0,0.42)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.2)');
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -527,16 +640,22 @@
       ctx.save();
       ctx.globalAlpha = game.bannerAlpha;
       ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(6, 26, 34, 0.82)';
+      ctx.strokeStyle = 'rgba(255, 179, 71, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(canvas.width / 2 - 300, canvas.height - 92, 600, 76, 16);
+      ctx.fill(); ctx.stroke();
       ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 8;
       ctx.fillStyle = '#ffe2ae';
       ctx.font = '700 34px Palatino, Georgia, serif';
       ctx.fillText('Level ' + (game.levelIndex + 1) + ' — ' + game.level.name,
-        canvas.width / 2, 58);
-      ctx.font = '15px "Segoe UI", sans-serif';
-      ctx.fillStyle = '#b9d6cf';
+        canvas.width / 2, canvas.height - 54);
+      ctx.font = '600 16px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#c9ffee';
       ctx.fillText(game.level.blurb + '  Par ' + LL.formatTime(game.level.par) + ' for ★★★',
-        canvas.width / 2, 84);
+        canvas.width / 2, canvas.height - 28);
       ctx.restore();
     }
   };

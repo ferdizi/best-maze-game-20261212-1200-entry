@@ -21,6 +21,7 @@
       <div class="stat"><span class="statLabel">Time</span><span class="statValue" id="hudTime">00:00</span></div>
       <div class="stat"><span class="statLabel">Steps</span><span class="statValue" id="hudSteps">0</span></div>
       <div class="stat"><span class="statLabel">Keys</span><span class="statValue" id="hudKeys">0</span></div>
+      <div class="stat gold"><span class="statLabel">Gold</span><span class="statValue" id="hudGold">0</span></div>
       <div class="stat"><span class="statLabel">Stars</span><span class="statValue" id="hudStars">0 / 24</span></div>
     </div>
     <nav id="topButtons">
@@ -40,7 +41,8 @@
         <div class="panelCard wide">
           <h2>Choose your descent</h2>
           <p class="panelSub">Eight torch-lit labyrinths. Reach the glowing exit portal.
-            Keys open bronze doors, sentries cost you time, and every wrong turn is counted.</p>
+            Keys open bronze doors, treasure chests hide gold in dead ends,
+            wardens cost you time, and every wrong turn is counted.</p>
           <div id="levelGrid"></div>
           <p class="panelFoot">Move with WASD or arrow keys, or click a corridor to walk there.
             Tools on keys 1 to 4. Beat the par time for three stars.</p>
@@ -81,6 +83,7 @@
           <span><i class="dot dotPlayer"></i>You</span>
           <span><i class="dot dotExit"></i>Exit</span>
           <span><i class="dot dotKey"></i>Key</span>
+          <span><i class="dot dotChest"></i>Chest</span>
           <span><i class="dot dotSentry"></i>Sentry</span>
         </div>
       </div>
@@ -132,7 +135,7 @@
   </main>
 
   <footer id="footbar">
-    <span>Bronze doors need keys. Sentries send you back and add 10 seconds. Spike floors add 3.</span>
+    <span>Bronze doors need keys. Treasure chests hide gold in dead ends. Wardens add 10 seconds, spikes add 3.</span>
     <span id="runTotals"></span>
   </footer>
 </div>

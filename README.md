@@ -6,10 +6,12 @@
 
 A torch-lit maze escape game for the browser. Eight seeded labyrinths grow
 from a gentle first ember to the Heart of the Labyrinth: bronze doors need
-gold keys hidden off the main path, warden sentries patrol the later halls,
-spike floors bite, and every run is timed and step-counted against a par
-time for up to three stars. Your corner map fills in as you explore, and the
-glowing exit portal is always worth hunting for through the dark.
+gold keys hidden off the main path, treasure chests hide gold in the dead
+ends, warden sentries patrol the later halls, spike floors bite, and every
+run is timed, step-counted and gold-counted against a par time for up to
+three stars. Your corner map fills in as you explore, a ghost trail marks
+where you have just walked, and the glowing exit portal burns a beacon of
+light through the dark, always worth hunting for.
 
 ## Play
 
@@ -22,8 +24,9 @@ Open `game/index.html` in a desktop browser. No build step, no network.
 - **R** restart, **P** pause, **M** mute
 
 Caught by a warden costs 10 seconds and sends you back to the last
-checkpoint; a spike floor adds 3. Dead ends hide extra tool charges, so a
-wrong turn is a decision, not just a delay.
+checkpoint; a spike floor adds 3. Dead ends hide extra tool charges and
+treasure chests full of gold, so a wrong turn is a decision, not just a
+delay: detour for loot, or race the par time clean.
 
 ## Hand in
 

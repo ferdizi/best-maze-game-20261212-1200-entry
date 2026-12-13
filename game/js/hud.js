@@ -22,6 +22,7 @@
       el('hudTime').textContent = LL.formatTime(game.elapsed + game.penaltySeconds);
       el('hudSteps').textContent = String(game.player.steps);
       el('hudKeys').textContent = String(game.keysHeld);
+      el('hudGold').textContent = String(game.gold || 0);
       var stars = 0;
       progress.stars.forEach(function (s) { stars += s || 0; });
       el('hudStars').textContent = stars + ' / ' + (LL.LEVELS.length * 3);
@@ -105,7 +106,9 @@
         '<span class="k">Par for ★★★</span><span class="v">' + LL.formatTime(game.level.par) + '</span>' +
         '<span class="k">Steps</span><span class="v">' + game.player.steps + '</span>' +
         '<span class="k">Penalties</span><span class="v">+' + game.penaltySeconds + 's</span>' +
-        '<span class="k">Keys used</span><span class="v">' + game.keysUsed + '</span>';
+        '<span class="k">Keys used</span><span class="v">' + game.keysUsed + '</span>' +
+        '<span class="k">Gold looted</span><span class="v">' + (game.gold || 0) +
+        ' (' + (game.chestsOpened || 0) + ' chests)</span>';
       el('btnNext').textContent = isLastLevel ? 'Play again' : 'Next level';
       el('finishPanel').classList.remove('hidden');
     },
